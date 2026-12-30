@@ -16,11 +16,14 @@
     const d = await photo(1), raw = await crypto.subtle.importKey('raw', bytes(pass), 'PBKDF2', false, ['deriveKey']), key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(SALT), iterations: ROUNDS }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     try { await unlock(key, d); galleryKey = key; return true; } catch { return false; }
   }
+  async function face() { // the tab icon becomes her childhood photo, only after unlocking, so it is never a public file
+    try { const m = await createImageBitmap(new Blob([await unlock(galleryKey, await photo(GALLERY.length + FAVES.length))]), 80, 0, 165, 165), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 96; g.arc(48, 48, 48, 0, 7); g.clip(); g.fillStyle = '#ffd76a'; g.fillRect(0, 0, 96, 96); g.drawImage(m, 0, 0, 96, 96); const l = document.createElement('link'); l.rel = 'icon'; l.href = c.toDataURL(); $('link[rel=icon]').replaceWith(l); } catch { /* the flower icon stays */ }
+  }
   let code = '', tries = 0, busy = false; const dots = [...$('#dots').children], show = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
   async function press(k) {
     if (busy || $('#lock').classList.contains('open')) return; if (k === 'back') { code = code.slice(0, -1); return show(); } code += k; show(); if (code.length < 4) return; busy = true; $('#ask').textContent = 'Checking…'; await wait(160); let right;
     try { right = await opens(code); } catch { $('#ask').textContent = 'No internet. Try that again.'; code = ''; show(); busy = false; return; }
-    if (right) { $('#ask').textContent = 'Yes. Of course it’s you.'; await wait(1300); $('#lock').classList.add('open'); $('#home').inert = false; setTimeout(() => $('#lock').hidden = true, 700); return; }
+    if (right) { face(); $('#ask').textContent = 'Yes. Of course it’s you.'; await wait(1300); $('#lock').classList.add('open'); $('#home').inert = false; setTimeout(() => $('#lock').hidden = true, 700); return; }
     tries++; navigator.vibrate?.(60); $('#dots').classList.add('no'); $('#ask').textContent = tries === 1 ? 'Wrong. Hint: a day and a month. Not my birthday.' : tries === 2 ? 'Think. Who would I never forget?' : 'It’s yours, half plate. Day, then month, two digits each.'; await wait(420); $('#dots').classList.remove('no'); code = ''; show(); busy = false;
   }
   for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back']) { const b = el($('#keys'), k ? 'button' : 'span', k === 'back' ? '⌫' : k); if (k === 'back') b.setAttribute('aria-label', 'Delete'); if (k) b.onclick = () => press(k); }
@@ -117,5 +120,5 @@
   app.querySelector('.back').onclick = () => history.back(); addEventListener('popstate', shut); // the phone's own back button closes an app too
   for (const k in APPS) { const a = APPS[k], b = el($('#icons'), 'button', '', k === 'note' ? 'wide' : ''), i = el(b, 'span', '', 'ic'); i.style.cssText = `--c:${a.c};--k:${a.k}`; i.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${a.d}"/></svg>`; const n = el(b, 'span', a.name); if (k === 'note') el(n, 'small'); b.onclick = () => open(k); buttons[k] = b; }
   tell();
-  $('#mummy').onclick = () => { $('#sheet').hidden = false; $('#resume').focus(); }; $('#resume').onclick = () => $('#sheet').hidden = true;
+  const title = document.title; $('#mummy').onclick = () => { document.title = 'Balance Sheet'; $('#sheet').hidden = false; $('#resume').focus(); }; $('#resume').onclick = () => { document.title = title; $('#sheet').hidden = true; };
 })();
