@@ -1,0 +1,73 @@
+(() => {
+  const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const el = (parent, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; parent?.append(e); return e; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  // ---- the phone follows her real time of day -----------------------------------
+  function clock() { const d = new Date(), h = d.getHours(), t = `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; document.querySelectorAll('#bar time,.clock').forEach(e => e.textContent = t); $('.day').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); document.documentElement.dataset.sky = h < 5 || h >= 19 ? 'night' : h < 9 ? 'dawn' : h < 17 ? 'day' : 'dusk'; }
+  clock(); setInterval(clock, 5000);
+
+  // ---- lock ----------------------------------------------------------------------
+  let code = '', tries = 0, busy = false; const dots = [...$('#dots').children], show = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
+  async function press(k) {
+    if (busy || $('#lock').classList.contains('open')) return; if (k === 'back') { code = code.slice(0, -1); return show(); } code += k; show(); if (code.length < 4) return; busy = true; await wait(160);
+    if (code === PASSCODE) { $('#ask').textContent = 'Yes. It’s your birthday.'; await wait(1300); $('#lock').classList.add('open'); $('#home').inert = false; setTimeout(() => $('#lock').hidden = true, 700); return; }
+    tries++; navigator.vibrate?.(60); $('#dots').classList.add('no'); $('#ask').textContent = tries === 1 ? 'Wrong. Hint: a day and a month. Not my birthday.' : tries === 2 ? 'Think. Who would I never forget?' : 'It’s yours, half plate. Day, then month: 03 09.'; await wait(420); $('#dots').classList.remove('no'); code = ''; show(); busy = false;
+  }
+  for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back']) { const b = el($('#keys'), k ? 'button' : 'span', k === 'back' ? '⌫' : k); if (k === 'back') b.setAttribute('aria-label', 'Delete'); if (k) b.onclick = () => press(k); }
+  addEventListener('keydown', e => { if ($('#lock').hidden) return; if (/^\d$/.test(e.key)) press(e.key); if (e.key === 'Backspace') press('back'); });
+  if (DRAFT) el($('#lock'), 'small', 'draft content').style.cssText = 'margin-top:8px;font-size:13px';
+
+  // ---- apps ------------------------------------------------------------------------
+  let alive = 0; // changes when an app closes, so its animations stop
+  const APPS = {
+    drafts: { name: 'Messages', c: '#3156d3', k: '#fff', a: '#dfe6fb', d: 'M4 6h24v16H15l-6 5v-5H4z', async run(b) {
+      el(b, 'h2', 'Half Plate'); el(b, 'p', 'Everything I typed before I hit send.', 'intro'); const t = el(b, 'div', '', 'thread'), box = el($('#app'), 'div', '', 'compose'), p = el(box, 'p'), me = alive, ok = () => me === alive;
+      for (const d of DRAFTS) {
+        el(t, 'small', d.date); b.scrollTo({ top: 1e5, behavior: calm ? 'auto' : 'smooth' }); await wait(700);
+        for (const line of d.typed) { for (const ch of line) { if (!ok()) return; p.textContent += ch; await wait(calm ? 0 : 34 + Math.random() * 46); } await wait(1300); while (p.textContent) { if (!ok()) return; p.textContent = [...p.textContent].slice(0, -1).join(''); await wait(calm ? 0 : 17); } await wait(420); }
+        for (const ch of d.sent) { if (!ok()) return; p.textContent += ch; await wait(calm ? 0 : 42); } await wait(380); if (!ok()) return; p.textContent = ''; el(t, 'div', d.sent, 'bub me'); b.scrollTo({ top: 1e5, behavior: 'smooth' }); await wait(1000); if (!ok()) return; el(t, 'div', d.reply, 'bub'); b.scrollTo({ top: 1e5, behavior: 'smooth' }); await wait(1500); if (!ok()) return;
+      } box.remove();
+    } },
+    search: { name: 'Searches', c: '#fff', k: '#1c1f3a', a: '#fff', d: 'M14 5a9 9 0 1 0 0 18a9 9 0 0 0 0-18M21 21l7 7', run(b) { el(b, 'h2', 'Search history'); el(b, 'p', 'I forgot to clear it. Tap one to see what it said.', 'intro'); for (const s of SEARCHES) { const r = el(b, 'button', '', 'row'); r.setAttribute('aria-expanded', false); el(r, 'small', s.time); el(r, 'span', s.q); el(el(r, 'em'), 'i', s.a); r.onclick = () => r.setAttribute('aria-expanded', r.getAttribute('aria-expanded') === 'false'); } } },
+    alarms: { name: 'Alarms', c: '#ffb35c', k: '#1c1f3a', a: '#ffd9a8', d: 'M16 7a11 11 0 1 0 0 22a11 11 0 0 0 0-22M16 12v6l4 3M4 9l5-5M28 9l-5-5', run(b) { el(b, 'h2', 'Alarms'); el(b, 'p', 'Three of these are about you.', 'intro'); for (const a of ALARMS) { const r = el(b, 'div', '', 'row alarm'), l = el(r, 'div'), s = el(l, 'strong', a.time); el(s, 'sub', a.half); el(l, 'p', a.label); const w = el(r, 'button', '', 'sw'); w.setAttribute('role', 'switch'); w.setAttribute('aria-checked', a.on); w.setAttribute('aria-label', a.label); w.onclick = () => w.setAttribute('aria-checked', w.getAttribute('aria-checked') === 'false'); } } },
+    todo: { name: 'Reminders', c: '#1f8a70', k: '#fff', a: '#bfe6d8', d: 'M4 9l3 3l5-6M4 22l3 3l5-6M17 9h11M17 22h11', run(b) { el(b, 'h2', 'Reminders'); el(b, 'p', 'You can tick them. Some won’t stay ticked.', 'intro'); for (const t of REMINDERS) { const r = el(b, 'button', '', 'row todo'), x = el(r, 'div'); r.setAttribute('role', 'checkbox'); r.setAttribute('aria-checked', false); el(x, 'span', t.text); r.onclick = async () => { const on = r.getAttribute('aria-checked') === 'false'; r.setAttribute('aria-checked', on); if (on && t.refuses) { await wait(750); r.setAttribute('aria-checked', false); if (!x.querySelector('small')) el(x, 'small', t.refuses); } }; } } },
+    calls: { name: 'Calls', c: '#8f5bd6', k: '#fff', a: '#e2d2f7', d: 'M8 4l5 7l-4 3c2 5 5 7 9 9l3-4l7 5c-1 4-4 5-7 4C11 25 5 18 4 11C3 7 5 4 8 4z', run(b) { el(b, 'h2', 'Longest calls'); el(b, 'p', 'After four days of “kal karungi”, you called. Then we didn’t stop.', 'intro'); CALLS.forEach(([d, m, k], i) => { const c = el(b, 'div', '', 'call'); el(c, 'small', d); const x = el(c, 'div', m); x.style.width = `max(96px,${k * 100}%)`; x.style.animationDelay = 250 + i * 110 + 'ms'; }); } },
+    kept: { name: 'Saved', c: '#e8536f', k: '#fff', a: '#ffd3d3', d: 'M8 4h16v24l-8-6l-8 6z', run(b) { el(b, 'h2', 'Saved messages'); el(b, 'p', 'Things you said that I went back to read.', 'intro'); for (const [q, d] of KEPT) { const k = el(b, 'div', '', 'kept'); el(k, 'p', q); el(k, 'small', d); } } },
+    note: { name: 'Hidden note', c: '#1c1f3a', k: '#ffd76a', a: '#ffe9a3', d: 'M8 14h16v13H8zM11 14v-4a5 5 0 0 1 10 0v4', run: note },
+  };
+
+  // ---- the note that rewrites itself -------------------------------------------------
+  function note(b) {
+    b.classList.add('note'); const when = el(b, 'p', '', 'when'), words = el(b, 'div', '', 'words'); words.setAttribute('aria-live', 'polite'); const after = el(b, 'div', '', 'after'); AFTER.forEach(t => el(after, 'p', t)); el(b, 'p', 'One note about you, edited for eleven months. Drag.', 'tip');
+    const track = el(b, 'div', '', 'track'), r = el(track, 'input'); r.type = 'range'; r.min = 0; r.max = NOTE.length - 1; r.value = 0; r.setAttribute('aria-label', 'Month'); let now = [], at = -1;
+    function set(i) {
+      if (i === at) return; at = i; const [m, text] = NOTE[i], next = text.split(' '), last = i === NOTE.length - 1; when.textContent = m; r.style.setProperty('--p', i / (NOTE.length - 1) * 100 + '%'); r.setAttribute('aria-valuetext', m);
+      words.querySelectorAll('.gone').forEach(e => e.remove()); const L = Array.from({ length: now.length + 1 }, () => Array(next.length + 1).fill(0)); // longest run of words both versions share
+      for (let a = now.length - 1; a >= 0; a--) for (let c = next.length - 1; c >= 0; c--) L[a][c] = now[a].t === next[c] ? L[a + 1][c + 1] + 1 : Math.max(L[a + 1][c], L[a][c + 1]);
+      const box = words.getBoundingClientRect(), old = new Map(now.map(w => [w, w.e.getBoundingClientRect()])), keep = []; let a = 0, c = 0; const out = [];
+      while (c < next.length) { if (a < now.length && now[a].t === next[c]) { out.push(now[a]); keep.push(now[a]); a++; c++; } else if (a < now.length && L[a + 1][c] >= L[a][c + 1]) a++; else { out.push({ t: next[c], e: el(null, 'span', next[c]) }); c++; } }
+      for (const w of now) if (!keep.includes(w)) { const q = old.get(w), e = w.e; e.classList.add('gone'); e.setAttribute('aria-hidden', true); e.style.left = q.left - box.left + 'px'; e.style.top = q.top - box.top + 'px'; e.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], { duration: calm ? 1 : 420, fill: 'forwards' }).onfinish = () => e.remove(); }
+      b.classList.toggle('fin', last); out.forEach(w => words.append(w.e)); let n = 0;
+      for (const w of out) { const q = w.e.getBoundingClientRect(); if (calm) continue; if (keep.includes(w)) { const o = old.get(w); w.e.animate([{ transform: `translate(${o.left - q.left}px,${o.top - q.top}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' }); } else w.e.animate([{ opacity: 0, transform: 'translateY(-16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 150 + n++ * 55, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+      now = out; after.classList.toggle('on', last); b.querySelector('.tip').hidden = i > 0; navigator.vibrate?.(last ? 25 : 6);
+    }
+    r.oninput = () => set(+r.value); set(0);
+  }
+
+  // ---- opening and closing -------------------------------------------------------------
+  const app = $('#app'), body = app.querySelector('.body'), seen = new Set(), need = Object.keys(APPS).filter(k => k !== 'note'), buttons = {}; let from = null, current = null;
+  function tell() { const n = seen.size, all = n === need.length; $('#progress').textContent = !n ? 'Look anywhere you like.' : all ? 'You’ve seen everything except one note.' : `You’ve opened ${n} of ${need.length}.`; const w = buttons.note; w.classList.toggle('ready', all); w.querySelector('small').textContent = all ? 'Unlocked. It’s about you.' : 'Opens when you’ve seen the rest'; }
+  function rect() { const p = $('#phone').getBoundingClientRect(), q = from.querySelector('.ic').getBoundingClientRect(); return `inset(${q.top - p.top}px ${p.right - q.right}px ${p.bottom - q.bottom}px ${q.left - p.left}px round 22px)`; }
+  function open(k) {
+    if (current) return; if (k === 'note' && seen.size < need.length) { buttons.note.animate([{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'none' }], 260); return; }
+    current = k; from = buttons[k]; const a = APPS[k]; app.style.setProperty('--a', a.a); body.className = 'body'; body.textContent = ''; app.querySelector('.compose')?.remove(); app.hidden = false; body.scrollTop = 0; $('#home').inert = true; document.body.classList.add('inapp'); if (!calm) app.animate([{ clipPath: rect() }, { clipPath: 'inset(0 0 0 0 round 0px)' }], { duration: 430, easing: 'cubic-bezier(.2,.85,.25,1)' }); a.run(body); history.pushState(k, ''); app.querySelector('.back').focus({ preventScroll: true });
+  }
+  async function shut() {
+    if (!current) return; const k = current; alive++; if (k !== 'note') { seen.add(k); buttons[k].classList.add('seen'); tell(); } document.body.classList.remove('inapp'); $('#home').inert = false; if (!calm) await app.animate([{ clipPath: 'inset(0 0 0 0 round 0px)', opacity: 1 }, { clipPath: rect(), opacity: 1, offset: .85 }, { clipPath: rect(), opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.5,0,.2,1)' }).finished; app.hidden = true; current = null; buttons[k].focus({ preventScroll: true });
+  }
+  app.querySelector('.back').onclick = () => history.back(); addEventListener('popstate', shut); // the phone's own back button closes an app too
+  for (const k in APPS) { const a = APPS[k], b = el($('#icons'), 'button', '', k === 'note' ? 'wide' : ''), i = el(b, 'span', '', 'ic'); i.style.cssText = `--c:${a.c};--k:${a.k}`; i.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${a.d}"/></svg>`; const n = el(b, 'span', a.name); if (k === 'note') el(n, 'small'); b.onclick = () => open(k); buttons[k] = b; }
+  tell();
+  $('#mummy').onclick = () => { $('#sheet').hidden = false; $('#resume').focus(); }; $('#resume').onclick = () => $('#sheet').hidden = true;
+})();
