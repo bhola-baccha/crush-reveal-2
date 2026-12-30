@@ -8,11 +8,20 @@
   clock(); setInterval(clock, 5000);
 
   // ---- lock ----------------------------------------------------------------------
+  // The passcode isn't written anywhere: the right one is whichever opens photos/1.bin. SALT and ROUNDS must match encrypt-photos.js.
+  const SALT = '42354104c4c663cbe8296439af408e67', ROUNDS = 1000000, bytes = s => new TextEncoder().encode(s); let galleryKey;
+  const photo = async n => { const r = await fetch(`photos/${n}.bin`); if (!r.ok) throw Error(r.status); return r.arrayBuffer(); };
+  const unlock = (key, d) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, key, d.slice(12));
+  async function opens(pass) {
+    const d = await photo(1), raw = await crypto.subtle.importKey('raw', bytes(pass), 'PBKDF2', false, ['deriveKey']), key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(SALT), iterations: ROUNDS }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    try { await unlock(key, d); galleryKey = key; return true; } catch { return false; }
+  }
   let code = '', tries = 0, busy = false; const dots = [...$('#dots').children], show = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
   async function press(k) {
-    if (busy || $('#lock').classList.contains('open')) return; if (k === 'back') { code = code.slice(0, -1); return show(); } code += k; show(); if (code.length < 4) return; busy = true; await wait(160);
-    if (code === PASSCODE) { $('#ask').textContent = 'Yes. It’s your birthday.'; await wait(1300); $('#lock').classList.add('open'); $('#home').inert = false; setTimeout(() => $('#lock').hidden = true, 700); return; }
-    tries++; navigator.vibrate?.(60); $('#dots').classList.add('no'); $('#ask').textContent = tries === 1 ? 'Wrong. Hint: a day and a month. Not my birthday.' : tries === 2 ? 'Think. Who would I never forget?' : 'It’s yours, half plate. Day, then month: 03 09.'; await wait(420); $('#dots').classList.remove('no'); code = ''; show(); busy = false;
+    if (busy || $('#lock').classList.contains('open')) return; if (k === 'back') { code = code.slice(0, -1); return show(); } code += k; show(); if (code.length < 4) return; busy = true; $('#ask').textContent = 'Checking…'; await wait(160); let right;
+    try { right = await opens(code); } catch { $('#ask').textContent = 'No internet. Try that again.'; code = ''; show(); busy = false; return; }
+    if (right) { $('#ask').textContent = 'Yes. Of course it’s you.'; await wait(1300); $('#lock').classList.add('open'); $('#home').inert = false; setTimeout(() => $('#lock').hidden = true, 700); return; }
+    tries++; navigator.vibrate?.(60); $('#dots').classList.add('no'); $('#ask').textContent = tries === 1 ? 'Wrong. Hint: a day and a month. Not my birthday.' : tries === 2 ? 'Think. Who would I never forget?' : 'It’s yours, half plate. Day, then month, two digits each.'; await wait(420); $('#dots').classList.remove('no'); code = ''; show(); busy = false;
   }
   for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back']) { const b = el($('#keys'), k ? 'button' : 'span', k === 'back' ? '⌫' : k); if (k === 'back') b.setAttribute('aria-label', 'Delete'); if (k) b.onclick = () => press(k); }
   addEventListener('keydown', e => { if ($('#lock').hidden) return; if (/^\d$/.test(e.key)) press(e.key); if (e.key === 'Backspace') press('back'); });
@@ -41,13 +50,12 @@
     } },
     journal: { name: 'Notes+', c: '#000', k: '#c25cff', a: '#000', dark: 1, d: 'M8 4h13l4 4v20H8zM12 12h8M12 17h8M12 22h5', run(b) { el(b, 'h2', 'Journal'); el(b, 'p', 'I built this app. I didn’t expect to fill it with you.', 'intro'); for (const j of JOURNAL) { const a = el(b, 'article', '', 'entry'), t = el(a, 'div', '', 'date'); if (j.day) el(t, 'strong', j.day); const w = el(t, 'p'); el(w, 'b', j.week); if (j.month) el(w, 'span', j.month); el(t, 'i', j.mood); el(a, 'h3', j.title); j.lines.forEach(l => el(a, 'p', l)); if (j.foot) el(a, 'small', j.foot); } } },
     gallery: { name: 'Private', c: '#ffd76a', k: '#1c1f3a', a: '#fff1c4', d: 'M4 7h24v18H4zM4 21l7-7l6 6l4-4l7 7M21 12h.1', async run(b) {
-      el(b, 'h2', 'Private gallery'); el(b, 'p', 'Only things you sent me. I open it more often than I’d like to admit.', 'intro'); const g = el(b, 'div', '', 'tiles'), me = alive, tiles = GALLERY.map(p => { const t = el(g, 'button'); t.style.setProperty('--t', p.c); el(t, 'span', p.text); el(t, 'small', p.date); t.onclick = () => { if (t.querySelector('img')) t.classList.toggle('big'); }; return t; });
+      el(b, 'h2', 'Private gallery'); el(b, 'p', 'I open it more often than I’d like to admit.', 'intro'); const g = el(b, 'div', '', 'tiles'), me = alive, tiles = GALLERY.map(p => { const t = el(g, 'button'); t.style.setProperty('--t', p.c); el(t, 'span', p.text); el(t, 'small', p.date); t.onclick = () => { if (t.querySelector('img')) t.classList.toggle('big'); }; return t; });
+      el(b, 'p', `You sent me ${GALLERY.length} of these. The other ${STORIES} I had to take out of your stories myself, cuz u never sent me 😒😒`, 'joke');
+      const g2 = el(b, 'div', '', 'tiles more'), more = Array.from({ length: STORIES }, (_, i) => { const t = el(g2, 'button'); t.setAttribute('aria-label', `Photo ${i + 1} from your stories`); t.style.setProperty('--t', GALLERY[i % GALLERY.length].c); t.onclick = () => { if (t.querySelector('img')) t.classList.toggle('big'); }; return t; });
       el(b, 'p', 'They’re yours. If you want any of them gone from my phone, tell me and they’re gone.', 'foot');
-      const secret = new URLSearchParams(location.hash.slice(1)).get('k'); if (!secret || !crypto.subtle) return;
-      try {
-        const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(secret.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
-        await Promise.all(tiles.map(async (t, i) => { const d = await (await fetch(`photos/${i + 1}.bin`)).arrayBuffer(), url = URL.createObjectURL(new Blob([await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, key, d.slice(12))], { type: 'image/webp' })); if (me !== alive) return URL.revokeObjectURL(url); const m = document.createElement('img'); m.alt = ''; m.onload = () => { URL.revokeObjectURL(url); t.classList.add('has'); }; m.src = url; t.prepend(m); }));
-      } catch { /* wrong or cut-off link: the captions still show */ }
+      const load = async (t, n) => { try { const url = URL.createObjectURL(new Blob([await unlock(galleryKey, await photo(n))], { type: 'image/webp' })); if (me !== alive) return URL.revokeObjectURL(url); const m = document.createElement('img'); m.alt = ''; m.onload = () => { URL.revokeObjectURL(url); t.classList.add('has'); }; m.src = url; t.prepend(m); } catch { /* no internet: the tile stays a colour */ } };
+      const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); load(e.target, all.indexOf(e.target) + 1); } }), { root: b, rootMargin: '600px' }), all = [...tiles, ...more]; all.forEach(t => near.observe(t));
     } },
     logins: { name: 'Logins', c: '#2b3a55', k: '#fff', a: '#cfdcf0', d: 'M9 4h14v24H9zM14 24h4', run(b) { el(b, 'h2', 'Who’s logged in'); el(b, 'p', 'You have my password. I keep checking if you’ve used it. Not to catch you. I just get happy when you have.', 'intro'); for (const [n, w, t] of LOGINS) { const r = el(b, 'div', '', 'row'); el(r, 'small', w); el(r, 'span', n); el(r, 'p', t); } const r = el(b, 'button', 'Log out Half Plate’s phone', 'out'); r.onclick = () => r.textContent = 'No. Never.'; } },
     note: { name: 'Hidden note', c: '#1c1f3a', k: '#ffd76a', a: '#ffe9a3', d: 'M8 14h16v13H8zM11 14v-4a5 5 0 0 1 10 0v4', run: note },

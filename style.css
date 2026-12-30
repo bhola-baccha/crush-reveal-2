@@ -141,3 +141,8 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 #sheet .h td{font-weight:700}
 #resume{display:block;margin:18px auto;padding:12px 24px;color:#777}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.joke{margin:26px 0 14px;font-size:20px;font-weight:650;line-height:1.35}
+.more{grid-template-columns:repeat(3,1fr);gap:6px}
+.more button{padding:0;border-radius:12px}
+.more .has::after{display:none}
+.more .big img{margin:0;width:100%}

@@ -1,7 +1,6 @@
 // Everything on the phone. Messages under `sent` and `reply`, the call list and the kept quotes are real.
 // Everything else is a DRAFT for Shashwat to replace with what is true.
 const DRAFT = true; // shows a small "draft content" label on the lock screen
-const PASSCODE = '0309';
 
 const DRAFTS = [
   { date: '16 July, 3:27 am', typed: ['I miss talking to you.', 'Did I do something wrong?'], sent: 'Kya yawr, aaj kal aap message nhi karte🥺', reply: 'Arre wo test chal rahe thae yr' },
@@ -67,6 +66,7 @@ const GALLERY = [
   { text: 'The wigs deserve their own album.', date: '4 March', c: '#8f5bd6' }, { text: 'Everyone’s serious except the paint.', date: '4 March', c: '#e8536f' },
   { text: 'Patna Sahib. You sent it so I could have darshan too.', date: '27 June', c: '#2b3a55' }, { text: 'You thought of me there. I noticed.', date: '27 June', c: '#ffb35c' },
 ];
+const STORIES = 54; // photos/9.bin onwards
 const LOGINS = [
   ['This phone', 'Active now', 'Me. Checking this page again.'], ['Half Plate’s phone', 'Last seen a while ago', 'My favourite line on this whole phone.'],
 ];
