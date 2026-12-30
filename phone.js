@@ -64,7 +64,7 @@
 
   // ---- the note that rewrites itself -------------------------------------------------
   function note(b) {
-    b.classList.add('note'); const when = el(b, 'p', '', 'when'), words = el(b, 'div', '', 'words'); words.setAttribute('aria-live', 'polite'); const after = el(b, 'div', '', 'after'); AFTER.forEach(t => el(after, 'p', t)); el(b, 'p', 'One note about you, edited all year. Drag.', 'tip');
+    b.classList.add('note'); const when = el(b, 'p', '', 'when'), words = el(b, 'div', '', 'words'); words.setAttribute('aria-live', 'polite'); const after = el(b, 'div', '', 'after'); AFTER.forEach(t => el(after, 'p', t)); el(after, 'button', 'One last thing', 'next').onclick = () => ending(b); el(b, 'p', 'One note about you, edited all year. Drag.', 'tip');
     const track = el(b, 'div', '', 'track'), r = el(track, 'input'); r.type = 'range'; r.min = 0; r.max = NOTE.length - 1; r.value = 0; r.setAttribute('aria-label', 'Month'); let now = [], at = -1;
     function set(i) {
       if (i === at) return; at = i; const [m, text] = NOTE[i], next = text.split(' '), last = i === NOTE.length - 1; when.textContent = m; r.style.setProperty('--p', i / (NOTE.length - 1) * 100 + '%'); r.setAttribute('aria-valuetext', m);
@@ -78,6 +78,29 @@
       now = out; after.classList.toggle('on', last); b.querySelector('.tip').hidden = i > 0; navigator.vibrate?.(last ? 25 : 6);
     }
     r.oninput = () => set(+r.value); set(0);
+  }
+
+  // ---- the last page: hold to grow a flower whose petals are her name (from variant 1) ----
+  async function ending(b) {
+    const me = alive; await document.fonts.load('800 100px Anybody'); if (me !== alive) return;
+    b.textContent = ''; b.className = 'body end'; b.scrollTop = 0; $('#phone').style.setProperty('--a', '#171a3d'); document.body.classList.add('dark');
+    const q = el(b, 'p', FLOWER.quote, 'quote'); el(q, 'small', FLOWER.said); const c = el(b, 'canvas'), hold = el(b, 'button', 'Press and hold', 'hold'), last = el(b, 'div', '', 'last'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'A flower whose petals are made of the name Rishika'); el(last, 'h2', 'RISHIKA'); FLOWER.last.forEach(t => el(last, 'p', t)); hold.focus({ preventScroll: true });
+    const g = c.getContext('2d'), letters = 'RISHIKA', env = [.62, .74, .84, .9, .86, .72, .46], TAU = Math.PI * 2; g.font = '800 200px Anybody'; const cap = g.measureText('H').actualBoundingBoxAscent; let k = 0, held = false, prev = 0, size = 0;
+    const rings = [[10, 1, 0, '#f0246e', '#ffd9e6', .56], [9, .7, .3, '#ff7a2e', '#fff0dd', .5], [7, .43, .1, '#ffc02e', '#8a3b00', .42], [5, .2, .4, '#6a3de8', '', 0]];
+    const stop = () => held = false; for (const t of [hold, c]) { t.onpointerdown = e => { e.preventDefault(); t.setPointerCapture(e.pointerId); held = true; }; t.onlostpointercapture = stop; t.oncontextmenu = e => e.preventDefault(); }
+    hold.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); held = true; } }; hold.onkeyup = hold.onblur = stop; hold.onclick = e => { if (e.detail === 0) held = true; }; // screen readers click without holding
+    requestAnimationFrame(function draw(t) {
+      if (me !== alive) return; requestAnimationFrame(draw); const want = Math.round(c.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (want !== size) c.width = c.height = size = want;
+      const dt = Math.min(.05, (t - prev) / 1000 || 0); prev = t; if (held && k < 1) { k = Math.min(1, k + dt / 4.2); if (k === 1) { b.classList.add('done'); navigator.vibrate?.(18); } } else if (!held && k < 1 && k > .05) k = Math.max(.05, k - dt * .05);
+      const show = Math.max(k, .05); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, size, size); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '800 100px Anybody';
+      rings.forEach(([n, len, off, colour, ink, from], ri) => { for (let i = 0; i < n; i++) {
+        const o = Math.min(1, Math.max(0, (show - ri * .16 - i / n * .2) / .32)), e = 1 - (1 - o) ** 3; if (!o) continue; const L = size * .485 * len * e, A = off + i / n * TAU + (1 - e) * .9 + (calm ? 0 : Math.sin(t / 1400 + i + ri) * .018), W = L * Math.min(.5, TAU / n * .62) * (.35 + .65 * e), co = Math.cos(A), si = Math.sin(A);
+        g.setTransform(co, si, -si, co, size / 2, size / 2); g.shadowColor = 'rgba(60,0,30,.38)'; g.shadowBlur = size * .016; g.fillStyle = colour; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * .3, -W * .5, L * .55, -W * .98, L * .84, -W * .62); g.quadraticCurveTo(L * .97, -W * .34, L, 0); g.quadraticCurveTo(L * .97, W * .34, L * .84, W * .62); g.bezierCurveTo(L * .55, W * .98, L * .3, W * .5, 0, 0); g.fill(); g.shadowColor = 'transparent';
+        g.fillStyle = 'rgba(50,0,40,.1)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(L, 0); g.quadraticCurveTo(L * .97, W * .34, L * .84, W * .62); g.bezierCurveTo(L * .55, W * .98, L * .3, W * .5, 0, 0); g.fill(); // folded half
+        if (!ink) continue; g.fillStyle = ink; const unit = L * (.95 - from) / (5 * .178 + 2 * .085); let r = L * from;
+        for (let j = 0; j < 7; j++) { const step = unit * (letters[j] === 'I' ? .085 : .178), h = W * env[j], w = g.measureText(letters[j]).width; g.setTransform(co, si, -si, co, size / 2 + co * (r + step / 2), size / 2 + si * (r + step / 2)); g.transform(step * .97 / w, 0, 0, h / (cap / 2), 0, h / 2); g.fillText(letters[j], 0, 0); r += step; }
+      } });
+    });
   }
 
   // ---- opening and closing -------------------------------------------------------------

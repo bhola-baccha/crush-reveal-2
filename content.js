@@ -106,4 +106,6 @@ const NOTE = [
   ['November', 'Rishika is way above my league.'],
   ['15 December, 2:41 am', 'I like Rishika.'],
 ];
+// The last page. The quote is hers, word for word.
+const FLOWER = { quote: '“agar mere liye koi ek phool bhi bana de toh mai toh wahi melt ho jau”', said: 'You, 31 July. I didn’t forget.', last: ['So I made you one. Every petal is you.', 'Boards first. Then we still owe each other momos.'] };
 const AFTER = ['This one is real. April was a stupid joke, and I’m sorry for it.', 'You’re way above my league, and I know it. If you ever became M-I-N-E, it would be a dream come true.', 'Whatever your answer is, you’ll still be the cutest girl in the world to me, the one I could happily spend my whole life with.', 'You don’t have to answer. Not now, and not before your boards. Yes, no and “I don’t know” are all fine, and I’m your friend after any of them.'];
