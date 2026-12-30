@@ -1,6 +1,5 @@
 // Everything on the phone. Messages under `sent` and `reply`, the call list and the kept quotes are real.
-// Everything else is a DRAFT for Shashwat to replace with what is true.
-const DRAFT = true; // shows a small "draft content" label on the lock screen
+const DRAFT = false; // true shows a "draft content" label on the lock screen
 
 const DRAFTS = [
   { date: '16 July, 3:27 am', typed: ['I miss talking to you.', 'Did I do something wrong?'], sent: 'Kya yawr, aaj kal aap message nhi karte🥺', reply: 'Arre wo test chal rahe thae yr' },
@@ -107,4 +106,4 @@ const NOTE = [
   ['November', 'Rishika is way above my league.'],
   ['15 December, 2:41 am', 'I like Rishika.'],
 ];
-const AFTER = ['This one is real. April was a stupid joke, and I’m sorry for it.', 'You’re way above my league, and I know it. If you ever became M-I-N-E, it would be a dream come true.', 'Whatever your answer is, you’ll still be the cutest girl in the world to me, the one I could happily spend my whole life with.', 'You don’t have to answer. Not now, and not before your boards. Yes, no and “I don’t know” are all fine, and I’m your friend after any of them.', 'I’d rather say the rest myself, so I’ll call you.'];
+const AFTER = ['This one is real. April was a stupid joke, and I’m sorry for it.', 'You’re way above my league, and I know it. If you ever became M-I-N-E, it would be a dream come true.', 'Whatever your answer is, you’ll still be the cutest girl in the world to me, the one I could happily spend my whole life with.', 'You don’t have to answer. Not now, and not before your boards. Yes, no and “I don’t know” are all fine, and I’m your friend after any of them.'];
