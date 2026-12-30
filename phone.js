@@ -40,7 +40,15 @@
       el(b, 'p', CUTEST, 'cutest');
     } },
     journal: { name: 'Notes+', c: '#000', k: '#c25cff', a: '#000', dark: 1, d: 'M8 4h13l4 4v20H8zM12 12h8M12 17h8M12 22h5', run(b) { el(b, 'h2', 'Journal'); el(b, 'p', 'I built this app. I didn’t expect to fill it with you.', 'intro'); for (const j of JOURNAL) { const a = el(b, 'article', '', 'entry'), t = el(a, 'div', '', 'date'); if (j.day) el(t, 'strong', j.day); const w = el(t, 'p'); el(w, 'b', j.week); if (j.month) el(w, 'span', j.month); el(t, 'i', j.mood); el(a, 'h3', j.title); j.lines.forEach(l => el(a, 'p', l)); if (j.foot) el(a, 'small', j.foot); } } },
-    gallery: { name: 'Private', c: '#ffd76a', k: '#1c1f3a', a: '#fff1c4', d: 'M4 7h24v18H4zM4 21l7-7l6 6l4-4l7 7M21 12h.1', run(b) { el(b, 'h2', 'Private gallery'); el(b, 'p', 'It only has you in it. I open it more often than I’d like to admit.', 'intro'); const g = el(b, 'div', '', 'tiles'); for (const p of GALLERY) { const t = el(g, 'div'); t.style.background = p.c; el(t, 'p', p.text); el(t, 'small', p.date); } el(b, 'p', 'I’ve hidden the pictures here, because they’re yours. If you want any of them gone from my phone, tell me and they’re gone.', 'foot'); } },
+    gallery: { name: 'Private', c: '#ffd76a', k: '#1c1f3a', a: '#fff1c4', d: 'M4 7h24v18H4zM4 21l7-7l6 6l4-4l7 7M21 12h.1', async run(b) {
+      el(b, 'h2', 'Private gallery'); el(b, 'p', 'Only things you sent me. I open it more often than I’d like to admit.', 'intro'); const g = el(b, 'div', '', 'tiles'), me = alive, tiles = GALLERY.map(p => { const t = el(g, 'button'); t.style.setProperty('--t', p.c); el(t, 'span', p.text); el(t, 'small', p.date); t.onclick = () => { if (t.querySelector('img')) t.classList.toggle('big'); }; return t; });
+      el(b, 'p', 'They’re yours. If you want any of them gone from my phone, tell me and they’re gone.', 'foot');
+      const secret = new URLSearchParams(location.hash.slice(1)).get('k'); if (!secret || !crypto.subtle) return;
+      try {
+        const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(secret.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+        await Promise.all(tiles.map(async (t, i) => { const d = await (await fetch(`photos/${i + 1}.bin`)).arrayBuffer(), url = URL.createObjectURL(new Blob([await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, key, d.slice(12))], { type: 'image/webp' })); if (me !== alive) return URL.revokeObjectURL(url); const m = document.createElement('img'); m.alt = ''; m.onload = () => { URL.revokeObjectURL(url); t.classList.add('has'); }; m.src = url; t.prepend(m); }));
+      } catch { /* wrong or cut-off link: the captions still show */ }
+    } },
     logins: { name: 'Logins', c: '#2b3a55', k: '#fff', a: '#cfdcf0', d: 'M9 4h14v24H9zM14 24h4', run(b) { el(b, 'h2', 'Who’s logged in'); el(b, 'p', 'You have my password. I keep checking if you’ve used it. Not to catch you. I just get happy when you have.', 'intro'); for (const [n, w, t] of LOGINS) { const r = el(b, 'div', '', 'row'); el(r, 'small', w); el(r, 'span', n); el(r, 'p', t); } const r = el(b, 'button', 'Log out Half Plate’s phone', 'out'); r.onclick = () => r.textContent = 'No. Never.'; } },
     note: { name: 'Hidden note', c: '#1c1f3a', k: '#ffd76a', a: '#ffe9a3', d: 'M8 14h16v13H8zM11 14v-4a5 5 0 0 1 10 0v4', run: note },
   };

@@ -60,10 +60,12 @@ const JOURNAL = [
   { week: 'Another night', mood: '😄', title: 'I exercise now', lines: ['Nobody told me to. I just started, because of you.', 'My family thinks it’s about health.'] },
   { week: 'Most nights', mood: '🤩', title: 'She logged in', lines: ['Saw your login on my account today. Did nothing. Smiled for an hour.'] },
 ];
-// Captions only: this page is public, so no real photos go in it. All of these are photos she sent him herself.
+// Photos she sent him herself. They are encrypted (photos/*.bin) and open only from the private link, the one ending in #k=...
 const GALLERY = [
-  { text: 'You after Holi. Every colour, no face visible.', date: '4 March', c: '#e8536f' }, { text: 'Holi again. You sent six. I kept six.', date: '4 March', c: '#ffb35c' },
-  { text: 'Patna Sahib, so I could have darshan too.', date: '27 June', c: '#3156d3' }, { text: 'The one right after it.', date: '27 June', c: '#1f8a70' },
+  { text: 'Holi. Paint everywhere and still smiling like that.', date: '4 March', c: '#e8536f' }, { text: 'I had to look twice to find you.', date: '4 March', c: '#ffb35c' },
+  { text: 'You sent six. I kept six.', date: '4 March', c: '#3156d3' }, { text: 'Next Holi, I want to be in this one.', date: '4 March', c: '#1f8a70' },
+  { text: 'The wigs deserve their own album.', date: '4 March', c: '#8f5bd6' }, { text: 'Everyone’s serious except the paint.', date: '4 March', c: '#e8536f' },
+  { text: 'Patna Sahib. You sent it so I could have darshan too.', date: '27 June', c: '#2b3a55' }, { text: 'You thought of me there. I noticed.', date: '27 June', c: '#ffb35c' },
 ];
 const LOGINS = [
   ['This phone', 'Active now', 'Me. Checking this page again.'], ['Half Plate’s phone', 'Last seen a while ago', 'My favourite line on this whole phone.'],

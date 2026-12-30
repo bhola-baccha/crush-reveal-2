@@ -104,9 +104,18 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 .dark #bar{color:#f3f0fa}
 .dark .back{background:#f3f0fa;color:#000}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tiles div{aspect-ratio:3/4;border-radius:18px;padding:15px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;line-height:1.3;font-weight:650}
-.tiles div:nth-child(2){color:#1c1f3a}
+.tiles button{position:relative;aspect-ratio:3/4;border-radius:18px;padding:15px;overflow:hidden;color:#fff;background:var(--t);display:flex;flex-direction:column;justify-content:space-between;text-align:left;line-height:1.3;font-weight:650}
+.tiles button:nth-child(6n+2),.tiles button:nth-child(8){color:#1c1f3a}
 .tiles small{font-size:14px;font-weight:500}
+.tiles img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+.tiles button.has{color:#fff;justify-content:flex-end;gap:3px}
+.tiles .has img{opacity:1}
+.tiles .has::after{content:'';position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#000c)}
+.tiles .has span,.tiles .has small{position:relative;z-index:1}
+.tiles .big{grid-column:1/-1;aspect-ratio:auto}
+.tiles .big img{position:static;height:auto;margin:-15px -15px 6px;width:calc(100% + 30px);max-width:none}
+.tiles .big.has::after{display:none}
+.tiles button.big.has{color:#1c1f3a;background:#fff}
 .foot{margin-top:22px}
 .out{margin-top:18px;padding:15px 22px;border-radius:99px;border:2.5px solid #1c1f3a;font-weight:650}
 #app .body.note{display:flex;flex-direction:column;padding-bottom:96px}
